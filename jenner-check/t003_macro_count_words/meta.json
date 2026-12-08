@@ -1,0 +1,7 @@
+{
+  "bundle": "t003_macro_count_words",
+  "source_file": "count_words.sas",
+  "source_blob_sha": "243b7f4d0dde1193641f913a7b58ed56b803c85e",
+  "source_commit": "1d3c419352cc0698737e1fedc06ba7efd711a2d8",
+  "notes": "count_words.sas (plus parmv.sas where it calls %parmv) concatenated unmodified, followed by a short caller; no data files needed"
+}

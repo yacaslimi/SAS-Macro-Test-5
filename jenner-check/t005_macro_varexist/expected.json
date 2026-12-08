@@ -1,0 +1,19 @@
+{
+  "_captured_at": "2026-12-08T04:53:48.895010Z",
+  "_captured_run_id": "r_df151a9def0f4b0ab5bccd3dbd0c8878",
+  "status": "ok",
+  "exit_code": 0,
+  "log_contains": [
+    "VAREXIST_NUM: 3",
+    "VAREXIST_MISSING: 0",
+    "VAREXIST_FMT: DATE9.",
+    "VAREXIST_TYPE: N"
+  ],
+  "log_does_not_contain": [
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [],
+    "runtime_warnings": []
+  }
+}

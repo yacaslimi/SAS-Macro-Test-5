@@ -1,0 +1,7 @@
+{
+  "bundle": "t006_macro_dedup_string",
+  "source_file": "dedup_string.sas",
+  "source_blob_sha": "8870e721d4079edb4608ba19f090b5fbc5a492d8",
+  "source_commit": "1d3c419352cc0698737e1fedc06ba7efd711a2d8",
+  "notes": "dedup_string.sas (plus parmv.sas where it calls %parmv) concatenated unmodified, followed by a short caller; no data files needed"
+}

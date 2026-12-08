@@ -1,0 +1,7 @@
+{
+  "bundle": "t007_macro_varlist",
+  "source_file": "varlist.sas",
+  "source_blob_sha": "a3541f70c15665767c01c876f659f7b76832b6cc",
+  "source_commit": "1d3c419352cc0698737e1fedc06ba7efd711a2d8",
+  "notes": "varlist.sas (plus parmv.sas where it calls %parmv) concatenated unmodified, followed by a short caller; no data files needed"
+}

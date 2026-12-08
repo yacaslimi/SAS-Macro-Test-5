@@ -1,0 +1,7 @@
+{
+  "bundle": "t004_macro_seplist",
+  "source_file": "seplist.sas",
+  "source_blob_sha": "9ef50f4f53a866c1f33533dec3852080345d1cc5",
+  "source_commit": "1d3c419352cc0698737e1fedc06ba7efd711a2d8",
+  "notes": "seplist.sas (plus parmv.sas where it calls %parmv) concatenated unmodified, followed by a short caller; no data files needed"
+}

@@ -1,0 +1,17 @@
+{
+  "_captured_at": "2026-12-08T04:53:48.896871Z",
+  "_captured_run_id": "r_fdee5d1fc6664b259424222fc1e42ea2",
+  "status": "ok",
+  "exit_code": 0,
+  "log_contains": [
+    "VARLIST: Name Sex Age Height Weight",
+    "VARLIST_UP: NAME SEX AGE HEIGHT WEIGHT"
+  ],
+  "log_does_not_contain": [
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [],
+    "runtime_warnings": []
+  }
+}

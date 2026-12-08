@@ -1,0 +1,18 @@
+{
+  "_captured_at": "2026-12-08T04:53:48.894167Z",
+  "_captured_run_id": "r_d1292971de9b49928c4a67ff6c463f63",
+  "status": "ok",
+  "exit_code": 0,
+  "log_contains": [
+    "SEPLIST_PLAIN: Hello,World",
+    "SEPLIST_QQ: \"Hello\",\"World\"",
+    "SEPLIST_N: name1=A_1,name2=B_2,name3=C_3"
+  ],
+  "log_does_not_contain": [
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [],
+    "runtime_warnings": []
+  }
+}

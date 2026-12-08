@@ -1,0 +1,134 @@
+1          /* cap input rows for the captured run */
+2          options obs=100;
+NOTE: Option OBS changed to 100.
+3
+4          /*=====================================================================
+5          Program Name            : squote.sas
+6          Purpose                 : Wrap the argument in single quotes
+7          SAS Version             : SAS 9.3
+8          Input Data              : Text or macro variable
+9          Output Data             : Single quoted text or resolved macro variable
+10
+11
+12         Macros Called           : None
+13
+14         Originally Written by   : Scott Bass
+15         Date                    : 28OCT2016
+16         Program Version #       : 1.0
+17
+18         =======================================================================
+19
+20         Scott Bass (sas_l_739@yahoo.com.au)
+21
+22         This code is licensed under the Unlicense license.
+23         For more information, please refer to http://unlicense.org/UNLICENSE.
+24
+25         This is free and unencumbered software released into the public domain.
+26
+27         Anyone is free to copy, modify, publish, use, compile, sell, or
+28         distribute this software, either in source code form or as a compiled
+29         binary, for any purpose, commercial or non-commercial, and by any
+30         means.
+31
+32         Based on original work by SAS Communities user "Tom".
+33         https://communities.sas.com/t5/SAS-Communities-Library/Not-All-Macro-Language-Elements-Are-Supported-by-the-Macro/ta-p/223904
+34         Used with permission.
+35
+36         =======================================================================
+37
+38         Modification History    : Original version
+39
+40         =====================================================================*/
+41
+42         /*---------------------------------------------------------------------
+43         Usage:
+44
+45         options symbolgen;
+46
+47         %put %squote();
+48
+49         =======================================================================
+50
+51         %put %squote(foo);
+52
+53         =======================================================================
+54
+55         %let mvar=bar;
+56         %put %squote(&mvar);
+57
+58         =======================================================================
+59
+60         %let mvar='blah';
+61         %put %squote(&mvar);
+62
+63         =======================================================================
+64
+65         * unbalanced quote testing ;
+66         * first get a simple %put to work ;
+67         * you may have to restart SAS a lot during this testing ;
+68
+69         * these do not work ;
+70         %let mvar=P.J. O'Briens;            %put &=mvar;
+71         %let mvar=%str(P.J. O'Briens);      %put &=mvar;
+72         %let mvar=%nrstr(P.J. O'Briens);    %put &=mvar;
+73         %let mvar=%quote(P.J. O'Briens);    %put &=mvar;
+74
+75         %let mvar=P.J. O'Briens;            %put %bquote(&mvar);
+76         %let mvar=%str(P.J. O'Briens);      %put %bquote(&mvar);
+77         %let mvar=%nrstr(P.J. O'Briens);    %put %bquote(&mvar);
+78         %let mvar=%quote(P.J. O'Briens);    %put %bquote(&mvar);
+79
+80         * this works ;
+81         %let mvar=%bquote(P.J. O'Briens);   %put &=mvar;
+82         %let mvar=%bquote(P.J. O'Briens);   %put %bquote(&mvar);
+83
+84         * so, for %put to work, the unbalanced quotes must be macro quoted ;
+85         * in the call to %squote ;
+86
+87         * this works because the parameter is macro quoted, ;
+88         * and the %squote macro returns balanced quotation marks ;
+89         * so the %put statement works ;
+90         %let mvar=%bquote(P.J. O'Briens);   %put %squote(&mvar);
+91
+92         * assigning the results of %squote to a macro variable also works ;
+93         * these do not work ;
+94         %let mvar=%str(P.J. O'Briens);
+95         %let newmvar = %squote(%bquote(&mvar));
+96         %put &=newmvar;
+97
+98         %let mvar=%str(P.J. O'Briens);
+99         %let newmvar = %squote(%superq(mvar));
+100        %put &=newmvar;
+101
+102        * but this does ;
+103        %let mvar=%bquote(P.J. O'Briens);
+104        %let newmvar = %squote(&mvar);
+105        %put &=newmvar;
+106
+107        -----------------------------------------------------------------------
+108        Notes:
+109
+110
+111        Compare the functionality of this macro to SAS's %tslit macro.
+112        Besides the hideous hard-to-remember name of SAS's macro,
+113        this macro is "cleaner", especially when symbolgen is active.
+114
+115        ---------------------------------------------------------------------*/
+116
+117        %macro squote
+118        /*---------------------------------------------------------------------
+119        Wrap the argument in single quotes.
+120        ---------------------------------------------------------------------*/
+121        (VALUE         /* Value to wrap in single quotes (Opt).              */
+122        );
+123
+124        %unquote(%str(%')%qsysfunc(tranwrd(%superq(value),%str(%'),''))%str(%'))
+125        %mend;
+126
+127        /******* END OF FILE *******/
+128
+129        %put SQUOTE: %squote(foo);
+130        %let mvar=bar;
+131        %put SQUOTE_MVAR: %squote(&mvar);
+SQUOTE: 'foo'
+SQUOTE_MVAR: 'bar'

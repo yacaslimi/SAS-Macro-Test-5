@@ -1,0 +1,7 @@
+{
+  "bundle": "t002_macro_squote",
+  "source_file": "squote.sas",
+  "source_blob_sha": "76c47026a1ddbc48c81461647a7590bd205ce555",
+  "source_commit": "1d3c419352cc0698737e1fedc06ba7efd711a2d8",
+  "notes": "squote.sas (plus parmv.sas where it calls %parmv) concatenated unmodified, followed by a short caller; no data files needed"
+}

@@ -1,0 +1,574 @@
+1          /* cap input rows for the captured run */
+2          options obs=100;
+NOTE: Option OBS changed to 100.
+3
+4          /*====================================================================
+5          Program Name            : seplist.sas
+6          Purpose                 : Emit a list of words separated by a delimiter.
+7          SAS Version             : Unknown
+8          Input Data              : N/A
+9          Output Data             : N/A
+10
+11         Macros Called           : None
+12
+13         Originally Written by   : Richard Devenezia
+14         Date                    : 02SEP1999
+15         Program Version #       : 1.0
+16
+17         ======================================================================
+18
+19         Scott Bass (sas_l_739@yahoo.com.au)
+20
+21         This code is licensed under the Unlicense license.
+22         For more information, please refer to http://unlicense.org/UNLICENSE.
+23
+24         This is free and unencumbered software released into the public domain.
+25
+26         Anyone is free to copy, modify, publish, use, compile, sell, or
+27         distribute this software, either in source code form or as a compiled
+28         binary, for any purpose, commercial or non-commercial, and by any
+29         means.
+30
+31         Based on original work by Richard Devenezia.
+32         http://www.devenezia.com/downloads/sas/macros/index.php?m=seplist
+33         Used with permission.
+34
+35         =======================================================================
+36
+37         Modification History    :
+38
+39         Programmer              : Scott Bass
+40         Date                    : 24APR2006
+41         Change/reason           : Copied from
+42                                   http://www.devenezia.com/downloads/sas/macros/index.php?m=seplist
+43         Program Version #       : 1.1
+44
+45         Programmer              : Scott Bass
+46         Date                    : 07OCT2011
+47         Change/reason           : Added %unquote(&prefix) and %unquote(&suffix)
+48                                   to allow for incremented prefix or suffix
+49         Program Version #       : 1.2
+50
+51         ====================================================================*/
+52
+53         /*---------------------------------------------------------------------
+54         Usage:
+55
+56         %put %seplist(Hello World);
+57         * Returns Hello,World ;
+58
+59         %put %seplist(Hello World,nest=QQ);
+60         * Returns "Hello","World" ;
+61
+62         %put %seplist(Hello   ^   World   ,nest=Q,indlm=^,trim=N);
+63         * Returns 'Hello   ','   World' ;
+64
+65         %put %seplist(Hello   ^   World   ,nest=Q,indlm=^,trim=Y);
+66         * Returns 'Hello','World' ;
+67
+68         %put %seplist(Hello   ^   World   ,nest=QQ,indlm=^,dlm=~,trim=Y);
+69         * Returns "Hello"~"World" ;
+70
+71         %put %seplist(A B C,prefix=PREFIX_,suffix=_suffix);
+72         * Returns PREFIX_A_suffix,PREFIX_B_suffix,PREFIX_C_suffix ;
+73
+74         %put %seplist(A B C,prefix=%str(%"PREFIX_),suffix=%str(_suffix%"));
+75         * Returns "PREFIX_A_suffix","PREFIX_B_suffix","PREFIX_C_suffix" ;
+76
+77         %put %seplist(A B C,prefix=%nrstr(name&n=));
+78         * Returns name1=A,name2=B,name3=C ;
+79
+80         %put %seplist(A B C,prefix=%nrstr(name&n=),suffix=%nrstr(_&n));
+81         * Returns name1=A_1,name2=B_2,name3=C_3 ;
+82
+83         -----------------------------------------------------------------------
+84         Notes:
+85
+86         The NEST parameter is just a shortcut to set specifix
+87         PREFIX and SUFFIX settings.  So, if the NEST parameter is specified,
+88         it overrides the PREFIX and SUFFIX parameters.
+89
+90         If you want both PREFIX/SUFFIX and NESTing, do not specify NEST,
+91         and "manually" specify the PREFIX and SUFFIX parameters.
+92
+93         ---------------------------------------------------------------------*/
+94
+95         %macro seplist
+96         /*---------------------------------------------------------------------
+97         Emit a list of words separated by a delimiter
+98         ---------------------------------------------------------------------*/
+99         (ITEMS
+100        ,INDLM=%str( )
+101        ,DLM=%str(,)
+102        ,PREFIX=
+103        ,NEST=
+104        ,SUFFIX=
+105        ,TRIM=Y
+106        );
+107
+108        /*---------------------------------------------------------------------
+109        Usage:
+110
+111        -----------------------------------------------------------------------
+112        Notes:
+113
+114        %* Richard A. DeVenezia - 990902;
+115        %*
+116        %* emit a list of words separated by a delimiter
+117        %*
+118        %* items  - list of items, separated by indlm
+119        %* indlm  - string that delimits each item of items
+120        %*   dlm  - string that delimits list of items emitted
+121        %* prefix - string to place before each item
+122        %* nest   - Q (single quote ''),
+123        %*          QQ (double quotes ""),
+124        %*          P (parenthesis ()),
+125        %*          C (curly braces {}),
+126        %*          B (brackets [])
+127        %* suffix - string to place after each item
+128        %*
+129        %* Note: nest is a convenience, and could be accomplished using
+130        %*       prefix and suffix
+131        %*;
+132
+133        ---------------------------------------------------------------------*/
+134
+135        %local macro parmerr emit nest prefix suffix item n;
+136        %let macro = &sysmacroname;
+137
+138        %* check input parameters ;
+139        %parmv(NEST,         _req=0,_words=0,_case=U,_val=Q QQ P C B)
+140        %parmv(TRIM,         _req=0,_words=0,_case=U,_val=0 1)
+141
+142        %if (&parmerr) %then %goto quit;
+143
+144        %let emit=;
+145
+146        %let nest = %upcase (&nest);
+147
+148        %if (&nest = Q) %then %do;
+149           %let prefix = &prefix.%str(%');
+150           %let suffix = %str(%')&suffix;
+151        %end;
+152        %else
+153        %if (&nest = QQ) %then %do;
+154           %let prefix = &prefix.%str(%");
+155           %let suffix = %str(%")&suffix;
+156        %end;
+157        %else
+158        %if (&nest = P) %then %do;
+159           %let prefix = &prefix.%str(%();
+160           %let suffix = %str(%))&suffix;
+161        %end;
+162        %else
+163        %if (&nest = C) %then %do;
+164           %let prefix = &prefix.%str({);
+165           %let suffix = %str(})&suffix;
+166        %end;
+167        %else
+168        %if (&nest = B) %then %do;
+169           %let prefix = &prefix.%str([);
+170           %let suffix = %str(])&suffix;
+171        %end;
+172
+173        %let n = 1;
+174        %let item = %qscan (&items, &n, %quote(&indlm));
+175
+176        %do %while (%superq(item) ne );
+177           %if (&trim) %then %let item=%qleft(%qtrim(&item));
+178
+179           %if (&n = 1) %then %do;
+180              %if (&nest eq ) %then
+181                 %let emit = %unquote(&prefix.)&item.%unquote(&suffix);
+182              %else
+183                 %let emit = &prefix.&item.&suffix;
+184           %end;
+185           %else %do;
+186              %if (&nest eq ) %then
+187                 %let emit = &emit.&dlm.%unquote(&prefix.)&item.%unquote(&suffix);
+188              %else
+189                 %let emit = &emit.&dlm.&prefix.&item.&suffix;
+190           %end;
+191
+192           %let n = %eval (&n+1);
+193           %let item = %qscan (&items, &n, %quote(&indlm));
+194        %end;
+195
+196        %unquote(&emit)
+197
+198        %quit:
+199        %* if (&parmerr) %then %abort;
+200
+201        %mend;
+202
+203        /******* END OF FILE *******/
+204
+205        /*=====================================================================
+206        Program Name            : parmv.sas
+207        Purpose                 : Macro parameter validation utility.
+208                                  Returns parmerr=1 and writes ERROR message
+209                                  to log for parameters with invalid values.
+210        SAS Version             : SAS 8.2
+211        Input Data              : N/A
+212        Output Data             : N/A
+213
+214        Macros Called           : None
+215
+216        Originally Written by   : Tom Hoffman
+217        Date                    : 09SEP1996
+218        Program Version #       : 1.0
+219
+220        =======================================================================
+221
+222        Scott Bass (sas_l_739@yahoo.com.au)
+223
+224        This code is licensed under the Unlicense license.
+225        For more information, please refer to http://unlicense.org/UNLICENSE.
+226
+227        This is free and unencumbered software released into the public domain.
+228
+229        Anyone is free to copy, modify, publish, use, compile, sell, or
+230        distribute this software, either in source code form or as a compiled
+231        binary, for any purpose, commercial or non-commercial, and by any
+232        means.
+233
+234        This is original work created by Tom Hoffman.
+235        Placed into the public domain with permission.
+236
+237        =======================================================================
+238
+239        Modification History    :
+240
+241        Programmer              : Tom Hoffman
+242        Date                    : 16MAR1998
+243        Change/reason           : Replaced QTRIM autocall macro with QSYSFUNC
+244                                  and TRIM in order to avoid conflict with the
+245                                  i command line macro.
+246        Program Version #       : 1.1
+247
+248        Programmer              : Tom Hoffman
+249        Date                    : 04OCT1999
+250        Change/reason           : Added _val=NONNEGATIVE. Converted _val=0 1 to
+251                                  map N NO F FALSE OFF --> 0 and Y YES T TRUE
+252                                  ON --> 1. Added _varchk parameter to support
+253                                  variables assumed to be defined before macro
+254                                  invocation.
+255        Program Version #       : 1.2
+256
+257        Programmer              : Tom Hoffman
+258        Date                    : 12APR00
+259        Change/reason           : Changed the word 'parameter' in the message
+260                                  text to 'macro variable' when _varchk=1.
+261                                  Fixed NONNEGATIVE option.
+262        Program Version #       : 1.3
+263
+264        Programmer              : Tom Hoffman
+265        Date                    : 10JUN01
+266        Change/reason           : Added _DEF parameter. Returned S_MSG global
+267                                  macro variable.
+268        Program Version #       : 1.4
+269
+270        =====================================================================*/
+271
+272        /*---------------------------------------------------------------------
+273        Usage:
+274
+275        %macro test;
+276
+277        %local macro parmerr;
+278        %let macro = TEST;
+279
+280        %parmv(INTERVAL,   _req=1,_words=1)
+281        %parmv(IVAR,       _req=1)
+282
+283        %if (%length(&visit) > 7) %then
+284           %parmv(IVAR,    _msg=SAS name containing 7 or less characters)
+285        ;
+286        %parmv(LZERO,      _req=1)
+287        %parmv(UZERO,      _req=1)
+288        %parmv(HIGH,       _req=1,_val=0 1)
+289        %parmv(DAY,        _req=1)
+290        %parmv(PRINT,      _req=1,_val=0 1)
+291
+292        %if (&parmerr) %then %goto quit;
+293        ....
+294        %quit:
+295
+296        %mend test;
+297
+298        -----------------------------------------------------------------------
+299        Notes:
+300
+301        =======================================================================
+302        This code was developed by HOFFMAN CONSULTING as part of a FREEWARE
+303        macro tool set. Its use is restricted to current and former clients of
+304        HOFFMAN CONSULTING as well as other professional colleagues. Questions
+305        and suggestions may be sent to TRHoffman@sprynet.com.
+306
+307        Note:  I have received permission from Tom Hoffman to use this macro.
+308        Scott Bass
+309        =======================================================================
+310
+311        The calling macro requires two local variables, PARMERR and MACRO,
+312        where MACRO's value equals the name of the calling macro.
+313
+314        Invoke macro %parmv once for each macro parameter. After the last
+315        invocation branch to the macro's end whenever PARMERR equals 1 (e.g.,
+316        %if (&parmerr) %then %goto quit;).
+317
+318        Macro %parmv can be disabled (except for changing case) by setting the
+319        global macro variable S_PARMV to 0.
+320
+321        Macros using the %parmv tool may not have any parameters in common
+322        with parmv parameters.
+323
+324        Use the _MSG parameter to set parmerr to 1 and issue a message based on
+325        validation criteria within the calling program.
+326
+327        Note that for efficiency reasons, parmv does not validate its own
+328        parameters. Only code valid values for the _REQ, _WORDS, _CASE, and
+329        _VARCHK parameters.
+330
+331        For macros that require 'many' non-parameter macro variables that may
+332        not be defined by the programming environment, consider using the
+333        CHKMVARS macro rather than setting _varchk=1. Both methods will work,
+334        but note that DICTIONARY.MACROS is opened each time that parmv is
+335        invoked with _varchk=1.
+336        --------------------------------------------------------------------*/
+337
+338        %macro parmv
+339        /*---------------------------------------------------------------------
+340        Macro parameter validation utility. Returns parmerr=1 and writes
+341        ERROR message to log for parameters with invalid values.
+342        ---------------------------------------------------------------------*/
+343        (_PARM     /* Macro parameter name (REQ)                             */
+344        ,_VAL=     /* List of valid values or POSITIVE for any positive      */
+345                   /* integer or NONNEGATIVE for any non-negative integer.   */
+346                   /* When _val=0 1, OFF N NO F FALSE and ON Y YES T TRUE    */
+347                   /* (case insensitive) are acceptable aliases for 0 and 1  */
+348                   /* respectively.                                          */
+349        ,_REQ=0    /* Value required? 0=No, 1=Yes.                           */
+350        ,_WORDS=0  /* Multiple values allowed? 0=No ,1=Yes                   */
+351        ,_CASE=U   /* Convert case of parameter value & _val? U=upper,       */
+352                   /* L=lower,N=no conversion.                               */
+353        ,_MSG=     /* When specified, set parmerr to 1 and writes _msg as the*/
+354                   /* last error message.                                    */
+355        ,_VARCHK=0 /* 0=Assume that variable defined by _parm exists.        */
+356                   /* 1=Check for existence - issue global statement if not  */
+357                   /* defined (and _req=0).                                  */
+358        ,_DEF=     /* Default parameter value when not assigned by calling   */
+359                   /* macro.                                                 */
+360        );
+361
+362        %local _word _n _vl _pl _ml _error _parm_mv;
+363        %global s_parmv s_msg;  /* in case not in global environment */
+364
+365        %*---------------------------------------------------------------------
+366        Initialize error flags, and valid (vl) flag.
+367        ----------------------------------------------------------------------;
+368        %if (&parmerr = ) %then %do;
+369           %let parmerr = 0;
+370           %let s_msg = ;
+371        %end;
+372        %let _error = 0;
+373
+374        %*---------------------------------------------------------------------
+375        Support undefined values of the _PARM macro variable.
+376        ----------------------------------------------------------------------;
+377        %if (&_varchk) %then %do;
+378           %let _parm_mv = macro variable;
+379           %if ^%symexist(&_parm) %then %do;
+380              %if (&_req) %then
+381                 %local &_parm
+382              ;
+383              %else
+384                 %global &_parm
+385              ; ;
+386           %end;
+387        %end;
+388        %else %let _parm_mv = parameter;
+389
+390        %*---------------------------------------------------------------------
+391        Get lengths of _val, _msg, and _parm to use as numeric switches.
+392        ----------------------------------------------------------------------;
+393        %let _vl = %length(&_val);
+394        %let _ml = %length(&_msg);
+395        %if %length(&&&_parm) %then
+396           %let _pl = %length(%qsysfunc(trim(&&&_parm)));
+397        %else %if %length(&_def) %then %do;
+398           %let _pl = %length(&_def);
+399           %let &&_parm = &_def;
+400        %end;
+401        %else %let _pl = 0;
+402
+403        %*---------------------------------------------------------------------
+404        When _MSG is not specified, change case of the parameter and valid
+405        values conditional on the value of the _CASE parameter.
+406        ----------------------------------------------------------------------;
+407        %if ^(&_ml) %then %do;
+408           %let _parm = %upcase(&_parm);
+409           %let _case = %upcase(&_case);
+410
+411           %if (&_case = U) %then %do;
+412              %let &_parm = %qupcase(&&&_parm);
+413              %let _val = %qupcase(&_val);
+414           %end;
+415           %else %if (&_case = L) %then %do;
+416              %if (&_pl) %then %let &_parm = %qsysfunc(lowcase(&&&_parm));
+417              %if (&_vl) %then %let _val = %qsysfunc(lowcase(&_val));
+418           %end;
+419           %else %let _val = %quote(&_val);
+420
+421        %*---------------------------------------------------------------------
+422        When _val=0 1, map supported aliases into 0 or 1.
+423        ----------------------------------------------------------------------;
+424           %if (&_val = 0 1) %then %do;
+425              %let _val=%quote(0 (or OFF NO N FALSE F) 1 (or ON YES Y TRUE T));
+426              %if %index(%str( OFF NO N FALSE F ),%str( &&&_parm )) %then
+427                 %let &_parm = 0;
+428              %else %if %index(%str( ON YES Y TRUE T ),%str( &&&_parm )) %then
+429                 %let &_parm = 1;
+430           %end;
+431        %end;
+432
+433        %*---------------------------------------------------------------------
+434        Bail out when no parameter validation is requested
+435        ----------------------------------------------------------------------;
+436        %if (&s_parmv = 0) %then %goto quit;
+437
+438        %*---------------------------------------------------------------------
+439        Error processing - parameter value not null
+440
+441        Error 1: Invalid value - not a positive integer
+442        Error 2: Invalid value - not in valid list
+443        Error 3: Single value only
+444        Error 4: Value required.
+445        Error 5: _MSG specified
+446        ----------------------------------------------------------------------;
+447        %if (&_ml) %then %let _error = 5;
+448
+449        %*---------------------------------------------------------------------
+450        Macro variable specified by _PARM is not null.
+451        ----------------------------------------------------------------------;
+452        %else %if (&_pl) %then %do;
+453
+454        %*---------------------------------------------------------------------
+455        Loop through possible list of words in the _PARM macro variable.
+456        -----------------------------------------------------------------------;
+457           %if ((&_vl) | ^(&_words)) %then %do;
+458              %let _n = 1;
+459              %let _word = %qscan(&&&_parm,1,%str( ));
+460        %*---------------------------------------------------------------------
+461        Check against valid list for each word in macro parameter
+462        ----------------------------------------------------------------------;
+463              %do %while (%length(&_word));
+464
+465        %*---------------------------------------------------------------------
+466        Positive integer check.
+467        ----------------------------------------------------------------------;
+468                 %if (&_val = POSITIVE) %then %do;
+469                    %if %sysfunc(verify(&_word,0123456789)) %then
+470                       %let _error = 1;
+471                    %else %if ^(&_word) %then %let _error = 1;
+472                 %end;
+473
+474        %*---------------------------------------------------------------------
+475        Non-negative integer check.
+476        ----------------------------------------------------------------------;
+477                 %else %if (&_val = NONNEGATIVE) %then %do;
+478                    %if %sysfunc(verify(&_word,0123456789)) %then
+479                       %let _error = 1;
+480                 %end;
+481
+482        %*---------------------------------------------------------------------
+483        Check against valid list. Note blank padding.
+484        ----------------------------------------------------------------------;
+485                 %else %if (&_vl) %then %do;
+486                    %if ^%index(%str( &_val ),%str( &_word )) %then
+487                       %let _error = 2;
+488                 %end;
+489
+490        %*---------------------------------------------------------------------
+491        Get next word from parameter value
+492        -----------------------------------------------------------------------;
+493                 %let _n = %eval(&_n + 1);
+494                 %let _word = %qscan(&&&_parm,&_n,%str( ));
+495              %end; %* for each word in parameter value;
+496
+497        %*---------------------------------------------------------------------
+498        Check for multiple _words. Set error flag if not allowed.
+499        ----------------------------------------------------------------------;
+500              %if (&_n ^= 2) & ^(&_words) %then %let _error = 3;
+501
+502           %end; %* valid not null ;
+503
+504        %end; %* parameter value not null ;
+505
+506        %*---------------------------------------------------------------------
+507        Error processing - Parameter value null
+508
+509        Error 4: Value required.
+510        ----------------------------------------------------------------------;
+511        %else %if (&_req) %then %let _error = 4;
+512
+513        %*---------------------------------------------------------------------
+514        Write error messages
+515        ----------------------------------------------------------------------;
+516        %if (&_error) %then %do;
+517           %let parmerr = 1;
+518           %put %str( );
+519           %put ERROR: Macro %upcase(&macro) user error.;
+520
+521           %if (&_error = 1) %then %do;
+522              %put ERROR: &&&_parm is not a valid value for the &_parm &_parm_mv..;
+523              %put ERROR: Only positive integers are allowed.;
+524              %let _vl = 0;
+525           %end;
+526
+527           %else %if (&_error = 2) %then
+528              %put ERROR: &&&_parm is not a valid value for the &_parm &_parm_mv..;
+529
+530           %else %if (&_error = 3) %then %do;
+531              %put ERROR: &&&_parm is not a valid value for the &_parm &_parm_mv..;
+532              %put ERROR: The &_parm &_parm_mv may not have multiple values.;
+533           %end;
+534
+535           %else %if (&_error = 4) %then
+536              %put ERROR: A value for the &_parm &_parm_mv is required.;
+537
+538           %else %if (&_error = 5) %then %do;
+539              %if (&_parm ^= ) %then
+540              %put ERROR: &&&_parm is not a valid value for the &_parm &_parm_mv..;
+541              %put ERROR: &_msg..;
+542           %end;
+543
+544           %if (&_vl) %then
+545              %put ERROR: Allowable values are: &_val..;
+546
+547           %if %length(&_msg) %then %let s_msg = &_msg;
+548           %else %let s_msg = Problem with %upcase(&macro) parameter values - see LOG for details.;
+549
+550        %end; %* errors ;
+551
+552        %quit:
+553
+554        %*---------------------------------------------------------------------
+555        Unquote the the parameter value, unless it contains an ampersand or
+556        percent sign.
+557        ----------------------------------------------------------------------;
+558        %if ^%sysfunc(indexc(&&&_parm,%str(&%%))) %then
+559           %let &_parm = %unquote(&&&_parm);
+560
+561        %mend;
+562
+563        /******* END OF FILE *******/
+564        %put SEPLIST_PLAIN: %seplist(Hello World);
+565        %put SEPLIST_QQ: %seplist(Hello World,nest=QQ);
+566        %put SEPLIST_TRIM: %seplist(Hello   ^   World   ,nest=QQ,indlm=^,dlm=~,trim=Y);
+567        %put SEPLIST_AFFIX: %seplist(A B C,prefix=PREFIX_,suffix=_suffix);
+568        %put SEPLIST_N: %seplist(A B C,prefix=%nrstr(name&n=),suffix=%nrstr(_&n));
+SEPLIST_PLAIN: Hello,World
+SEPLIST_QQ: "Hello","World"
+SEPLIST_TRIM: "Hello"~"World"
+SEPLIST_AFFIX: PREFIX_A_suffix,PREFIX_B_suffix,PREFIX_C_suffix
+SEPLIST_N: name1=A_1,name2=B_2,name3=C_3
